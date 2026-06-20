@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIRE 371 - Project 2: Two-Stage Dividend Discount Model</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,800;1,9..144,500&family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* ===== FROST THEME #ECFBFC ===== */
+      --frost: #ECFBFC;
+      --bg: #ECFBFC;
+      --paper: #ffffff;
+      --ink: #14201f;
+      --ink-soft: #3c4a48;
+      --muted: #5c6a68;
+      --faint: #8f9d9b;
+      --line: rgba(20,32,31,.13);
+      --line-soft: rgba(20,32,31,.07);
+      --panel: rgba(255,255,255,.78);
+      --panel-strong: #ffffff;
+
+      --teal: #0e7c7b;       /* primary */
+      --deep: #155e63;
+      --navy: #2b4a7a;
+      --rust: #b1492c;
+      --gold: #b0791a;
+      --plum: #76436a;
+
+      --shadow: 0 18px 44px rgba(20,60,60,.10);
+      --shadow-sm: 0 6px 18px rgba(20,60,60,.07);
+      --radius: 14px;
+      --radius-sm: 9px;
+      font-family: 'Outfit', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    body {
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% -4%, rgba(14,124,123,.08), transparent 38%),
+        radial-gradient(circle at 92% 8%, rgba(43,74,122,.05), transparent 34%),
+        radial-gradient(circle at 80% 98%, rgba(176,121,26,.05), transparent 40%),
+        var(--frost);
+    }
+    button { font: inherit; color: inherit; }
+
+    .deck { height: 100vh; display: grid; grid-template-rows: 1fr auto; }
+    .slides { position: relative; min-height: 0; }
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: clamp(22px, 3.6vw, 54px) clamp(22px, 4vw, 60px);
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(30px) scale(.99);
+      transition: opacity .5s cubic-bezier(.16,1,.3,1), transform .5s cubic-bezier(.16,1,.3,1);
+      overflow: hidden;
+    }
+    .slide.active { opacity: 1; pointer-events: auto; transform: translateX(0) scale(1); }
+
+    .slide-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 14px;
+    }
+    .kicker {
+      margin: 0 0 8px;
+      color: var(--teal);
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    h1, h2, h3, h4 { margin: 0; letter-spacing: -0.01em; font-family: 'Fraunces', Georgia, serif; }
+    h1 { font-size: clamp(38px, 6.4vw, 80px); line-height: .98; max-width: 16ch; font-weight: 800; }
+    h2 { font-size: clamp(27px, 3.7vw, 50px); line-height: 1.02; font-weight: 800; }
+    h3 { font-size: clamp(17px, 1.9vw, 24px); font-weight: 600; }
+    h4 { font-size: clamp(15px, 1.4vw, 18px); font-weight: 600; font-family: 'Outfit', sans-serif; }
+    p { margin: 0; color: var(--muted); font-size: clamp(15px, 1.32vw, 19px); line-height: 1.5; }
+    .slide-no { color: var(--faint); font-weight: 700; font-size: 14px; white-space: nowrap; font-family: 'JetBrains Mono', monospace; }
+
+    .content { min-height: 0; display: grid; gap: 16px; align-content: center; overflow-y: auto; padding-right: 4px; }
+    .content::-webkit-scrollbar { width: 8px; }
+    .content::-webkit-scrollbar-thumb { background: rgba(20,32,31,.18); border-radius: 8px; }
+    .two { grid-template-columns: 1fr 1fr; align-items: stretch; }
+    .three { grid-template-columns: repeat(3, 1fr); }
+    .four { grid-template-columns: repeat(4, 1fr); }
+    .split-wide { grid-template-columns: 1.08fr .92fr; align-items: stretch; }
+    .split-lead { grid-template-columns: .9fr 1.1fr; align-items: stretch; }
+    .grid { display: grid; gap: 14px; }
+
+    .panel {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: var(--shadow-sm);
+      border-radius: var(--radius);
+      padding: clamp(15px, 1.9vw, 26px);
+      min-width: 0;
+    }
+    .panel.solid { background: var(--panel-strong); }
+    .panel h3 { margin-bottom: 9px; color: var(--ink); }
+    .panel h4 { margin-bottom: 8px; color: var(--ink); }
+    .panel p + p { margin-top: 9px; }
+    .accent-teal { border-left: 4px solid var(--teal); }
+    .accent-deep { border-left: 4px solid var(--deep); }
+    .accent-navy { border-left: 4px solid var(--navy); }
+    .accent-rust { border-left: 4px solid var(--rust); }
+    .accent-gold { border-left: 4px solid var(--gold); }
+    .accent-plum { border-left: 4px solid var(--plum); }
+
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+    .pill {
+      border: 1px solid var(--line);
+      background: var(--paper);
+      border-radius: 999px;
+      padding: 8px 14px;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .pill.dark { background: var(--ink); color: var(--frost); border-color: var(--ink); }
+
+    .big-number { display: block; color: var(--ink); font-size: clamp(30px, 4.4vw, 58px); line-height: 1; font-weight: 800; font-family: 'Fraunces', serif; margin-bottom: 5px; }
+    .big-number.teal { color: var(--teal); }
+    .big-number.deep { color: var(--deep); }
+    .big-number.navy { color: var(--navy); }
+    .big-number.rust { color: var(--rust); }
+    .big-number.gold { color: var(--gold); }
+    .label { color: var(--muted); font-size: 14px; line-height: 1.35; }
+
+    .list { display: grid; gap: 11px; margin: 0; padding: 0; list-style: none; }
+    .list li {
+      position: relative;
+      padding-left: 24px;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: clamp(14.5px, 1.2vw, 17.5px);
+    }
+    .list li::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: .62em;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--teal);
+    }
+    .list.deep li::before { background: var(--deep); }
+    .list.navy li::before { background: var(--navy); }
+    .list.rust li::before { background: var(--rust); }
+    .list.gold li::before { background: var(--gold); }
+    .list li strong { color: var(--ink); font-weight: 600; }
+    .list.check li::before {
+      content: "✓";
+      background: none;
+      color: var(--teal);
+      font-weight: 800;
+      top: .05em;
+      left: 0;
+      width: auto; height: auto;
+      font-size: 1.05em;
+    }
+    .list.num { counter-reset: step; }
+    .list.num li::before {
+      counter-increment: step;
+      content: counter(step);
+      background: var(--teal);
+      color: #fff;
+      width: 19px; height: 19px;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      top: .15em; left: 0;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .list.num li { padding-left: 30px; }
+    .list.tight { gap: 7px; }
+    .list.tight li { font-size: clamp(13.5px, 1.05vw, 16px); padding-left: 22px; }
+
+    .formula {
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--paper);
+      border: 1px dashed var(--line);
+      border-radius: var(--radius-sm);
+      padding: 12px 15px;
+      color: var(--ink);
+      font-size: clamp(14px, 1.25vw, 18px);
+      font-weight: 500;
+      line-height: 1.6;
+      text-align: center;
+    }
+    .formula .var { color: var(--teal); font-weight: 700; }
+    .formula .op { color: var(--rust); }
+    .formula.left { text-align: left; }
+
+    .table { width: 100%; border-collapse: collapse; color: var(--muted); font-size: clamp(12px, 1.0vw, 15px); }
+    .table th, .table td { text-align: left; border-bottom: 1px solid var(--line); padding: 7px 9px; vertical-align: middle; }
+    .table th { color: var(--ink); font-weight: 700; font-family: 'Outfit', sans-serif; }
+    .table tr:last-child td { border-bottom: none; }
+    .table td.num, .table th.num { text-align: right; font-family: 'JetBrains Mono', monospace; }
+    .table .total td { border-top: 2px solid var(--ink); font-weight: 700; color: var(--ink); }
+    .table .rowlbl { color: var(--ink); font-weight: 600; }
+    .table .hl { background: rgba(14,124,123,.09); }
+
+    .tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(14,124,123,.12);
+      color: var(--teal);
+      letter-spacing: .03em;
+    }
+    .tag.navy { background: rgba(43,74,122,.12); color: var(--navy); }
+    .tag.rust { background: rgba(177,73,44,.12); color: var(--rust); }
+    .tag.gold { background: rgba(176,121,26,.14); color: #876018; }
+    .tag.plum { background: rgba(118,67,106,.13); color: var(--plum); }
+
+    .concept-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      background: var(--paper);
+    }
+    .concept-card .ico { font-size: 22px; margin-bottom: 6px; display: block; }
+    .concept-card strong { display: block; color: var(--ink); margin-bottom: 4px; font-size: 16px; }
+    .concept-card span { color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+
+    /* stage banner */
+    .stage-row { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+    .stage { border:1px solid var(--line); border-radius:var(--radius-sm); padding:14px 16px; background:var(--paper); position:relative; }
+    .stage .badge { font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; color:#fff; background:var(--teal); padding:2px 8px; border-radius:5px; }
+    .stage.two .badge { background:var(--navy); }
+    .stage strong { display:block; margin:8px 0 5px; color:var(--ink); font-size:15px; }
+    .stage span { color:var(--muted); font-size:13.5px; line-height:1.4; }
+
+    /* pipeline */
+    .pipeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .step { border: 1px solid var(--line); background: var(--paper); border-radius: var(--radius-sm); padding: 13px 15px; }
+    .step .n { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--teal); font-weight:700; }
+    .step strong { display:block; margin:5px 0 6px; color:var(--ink); font-size:15px; }
+    .step span { color:var(--muted); font-size:13px; line-height:1.35; }
+
+    /* ====== INTERACTIVE LAB ====== */
+    .lab {
+      border: 1px solid var(--line);
+      background: var(--paper);
+      border-radius: var(--radius);
+      padding: clamp(14px,1.8vw,22px);
+      box-shadow: var(--shadow-sm);
+    }
+    .lab-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+    .lab-btn {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--paper);
+      padding: 8px 14px;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: all .2s ease;
+    }
+    .lab-btn:hover { border-color: var(--teal); color: var(--ink); }
+    .lab-btn.active { background: var(--ink); color: var(--frost); border-color: var(--ink); }
+
+    .field-row { display: grid; grid-template-columns: 1fr auto; gap: 10px 14px; align-items: center; }
+    .field { display: grid; gap: 5px; }
+    .field label { font-size: 13px; color: var(--ink-soft); font-weight: 600; }
+    .field input, .field select {
+      font: inherit;
+      font-size: 14.5px;
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--frost);
+      color: var(--ink);
+      width: 100%;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .field input:focus, .field select:focus { outline: 2px solid rgba(14,124,123,.4); border-color: var(--teal); }
+
+    .run-btn {
+      border: none;
+      background: var(--teal);
+      color: #fff;
+      border-radius: var(--radius-sm);
+      padding: 11px 22px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14.5px;
+      transition: all .2s ease;
+      box-shadow: 0 6px 16px rgba(14,124,123,.25);
+    }
+    .run-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(14,124,123,.35); }
+    .run-btn:active { transform: translateY(0); }
+    .run-btn.navy { background: var(--navy); box-shadow: 0 6px 16px rgba(43,74,122,.25); }
+    .run-btn.rust { background: var(--rust); box-shadow: 0 6px 16px rgba(177,73,44,.25); }
+    .run-btn.ghost { background: var(--paper); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+    .run-btn.ghost:hover { border-color: var(--teal); }
+
+    .readout {
+      margin-top: 14px;
+      border-top: 1px dashed var(--line);
+      padding-top: 14px;
+      display: grid;
+      gap: 8px;
+    }
+    .result-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--frost);
+      animation: popIn .3s ease both;
+    }
+    .result-line .rl-label { color: var(--ink-soft); font-size: 14px; }
+    .result-line .rl-val { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--ink); font-size: clamp(15px,1.4vw,19px); }
+    .result-line.headline { background: rgba(14,124,123,.1); border: 1px solid rgba(14,124,123,.3); }
+    .result-line.headline .rl-val { color: var(--teal); font-size: clamp(17px,1.6vw,21px); }
+    .result-line .work { color: var(--faint); font-size: 12px; font-family: 'JetBrains Mono', monospace; }
+    @keyframes popIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .hint { font-size: 13px; color: var(--faint); margin-top: 8px; font-style: italic; }
+
+    .code {
+      font-family: 'JetBrains Mono', monospace;
+      background: #14201f;
+      border: 1px solid rgba(20,32,31,.4);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      color: #e6f5f4;
+      font-size: clamp(11.5px, .95vw, 14px);
+      line-height: 1.55;
+      white-space: pre;
+      overflow-x: auto;
+    }
+    .code .cm { color: #6f9a96; font-style: italic; }
+    .code .kw { color: #5fc0bf; font-weight: 600; }
+    .code .nm { color: #e0b06a; }
+    .code .st { color: #c9b87a; }
+    .code .fn { color: #7fd8c8; }
+
+    svg.chart { width: 100%; height: 100%; min-height: 230px; overflow: visible; }
+    .axis { stroke: rgba(20,32,31,.4); stroke-width: 1.2; }
+    .gridline { stroke: rgba(20,32,31,.09); stroke-width: 1; }
+    .axis-label { fill: var(--muted); font-size: 11.5px; font-family: 'JetBrains Mono', monospace; }
+    .bar { transition: opacity .2s ease; cursor: pointer; }
+    .bar:hover { opacity: .78; }
+    .curve { fill: none; stroke-width: 2.6; }
+    .dot { stroke: var(--paper); stroke-width: 2; cursor: pointer; }
+    .tooltip {
+      position: fixed;
+      display: none;
+      pointer-events: none;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      color: var(--ink);
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      z-index: 30;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .quiz-note {
+      border: 1px solid rgba(176,121,26,.35);
+      background: rgba(176,121,26,.08);
+      border-radius: var(--radius-sm);
+      padding: 12px 15px;
+      font-size: 14px;
+      color: var(--ink-soft);
+    }
+    .quiz-note strong { color: #876018; }
+
+    .controls {
+      height: 66px;
+      border-top: 1px solid var(--line);
+      background: rgba(236,251,252,.9);
+      backdrop-filter: blur(8px);
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 16px;
+      align-items: center;
+      padding: 0 clamp(16px, 3vw, 40px);
+    }
+    .nav-btn {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      cursor: pointer;
+      font-size: 16px;
+      color: var(--ink);
+      transition: all .2s ease;
+    }
+    .nav-btn:hover { background: var(--ink); color: var(--frost); }
+    .progress { height: 5px; border-radius: 999px; background: rgba(20,32,31,.1); overflow: hidden; }
+    .progress span { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--teal), var(--navy), var(--gold)); transition: width .4s ease; }
+    .counter { color: var(--muted); font-weight: 700; min-width: 62px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 14px; }
+    .dots { display: flex; gap: 5px; justify-content: center; margin-top: 9px; flex-wrap: wrap; }
+    .dot-nav { width: 7px; height: 7px; border: 0; padding: 0; border-radius: 50%; background: rgba(20,32,31,.2); cursor: pointer; transition: all .2s ease; }
+    .dot-nav.active { background: var(--teal); transform: scale(1.4); }
+
+    @media (max-width: 1180px) {
+      .four { grid-template-columns: repeat(2, 1fr); }
+      .pipeline { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 960px) {
+      body { overflow: auto; }
+      html, body, .deck { min-height: 100%; height: auto; }
+      .slides { min-height: calc(100vh - 66px); }
+      .slide { position: relative; display: none; min-height: calc(100vh - 66px); }
+      .slide.active { display: grid; }
+      .two, .three, .four, .split-wide, .split-lead, .stage-row { grid-template-columns: 1fr; }
+      .slide-head { flex-direction: column; }
+      .field-row { grid-template-columns: 1fr; }
+      .controls { position: sticky; bottom: 0; }
+    }
+    @media (max-height: 860px) {
+      #ddmCol .field input { padding: 6px 9px; font-size: 13px; }
+      #ddmCol .field label { font-size: 11.5px; }
+      .slide .lab-tabs { margin-bottom: 10px; }
+    }
+    @media (max-height: 720px) {
+      .slide { padding-top: 16px; padding-bottom: 16px; }
+      h1 { font-size: clamp(32px, 5vw, 52px); }
+      h2 { font-size: clamp(24px, 3.2vw, 40px); }
+      .big-number { font-size: clamp(26px, 3.6vw, 42px); }
+      .slide-head { padding-bottom: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <main class="slides" id="slides">
+
+      <!-- ===== SLIDE 1: TITLE ===== -->
+      <section class="slide active">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">FIRE 371 - Managerial Finance</p>
+            <h1>Project 2: Two-Stage Dividend Discount Model</h1>
+            <div class="hero-meta">
+              <span class="pill dark">Stock Valuation</span>
+              <span class="pill">Multi-Stage Growth</span>
+              <span class="pill">Continuation Value</span>
+              <span class="pill">Live DDM Engine</span>
+            </div>
+          </div>
+          <div class="slide-no">01</div>
+        </header>
+        <div class="content split-wide">
+          <div class="panel solid accent-teal">
+            <h3>What this project is</h3>
+            <p>A stock valuation exercise: find what a share is worth today when its dividend grows at <em>changing</em> rates for five years, then settles into a constant growth rate forever. This is the <strong>two-stage dividend discount model</strong> — an extension of the constant-growth model from Chapter 7.</p>
+            <p>This deck walks both assigned problems end to end and includes a <strong>live valuation engine</strong>: enter the dividend, the growth path, and the cost of equity, press <strong>Run</strong>, and watch the full year-by-year valuation build to the final share price.</p>
+          </div>
+          <div class="grid three">
+            <div class="panel"><span class="big-number teal">2</span><span class="label">stages: explicit forecast, then perpetual growth</span></div>
+            <div class="panel"><span class="big-number navy">5</span><span class="label">years of individually-forecast dividends</span></div>
+            <div class="panel"><span class="big-number gold">6</span><span class="label">steps from dividend to share value</span></div>
+            <div class="panel" style="grid-column: 1 / -1;"><span class="big-number deep">$161.84</span><span class="label">Problem 1's answer — reproduced exactly by the live engine, with Problem 2 ($2,452.63) preloaded too</span></div>
+          </div>
+        </div>
+      </section>
+<!-- ===== SLIDE 2: THE PROBLEM ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">The Assignment</p>
+            <h2>Two Stocks to Value</h2>
+          </div>
+          <div class="slide-no">02</div>
+        </header>
+        <div class="content two">
+          <div class="panel solid accent-teal">
+            <span class="tag">Problem 1</span>
+            <h3 style="margin-top:8px;">A moderate-growth stock</h3>
+            <ul class="list tight">
+              <li>Current dividend <strong>D₀ = $6.64</strong></li>
+              <li>Growth: <strong>12%, 11%, 10%, 9%, 8%</strong> over years 1-5</li>
+              <li>Then <strong>7%</strong> forever after</li>
+              <li>Cost of equity <strong>r = 12%</strong></li>
+            </ul>
+            <div class="quiz-note" style="margin-top:12px;">Target value: <strong>$161.84</strong> per share.</div>
+          </div>
+          <div class="panel solid accent-navy">
+            <span class="tag navy">Problem 2</span>
+            <h3 style="margin-top:8px;">A high-growth stock</h3>
+            <ul class="list tight navy">
+              <li>Current dividend <strong>D₀ = $43.37</strong></li>
+              <li>Growth: <strong>21%, 18%, 15%, 13%, 11.5%</strong> over years 1-5</li>
+              <li>Then <strong>11%</strong> forever after</li>
+              <li>Cost of equity <strong>r = 13.4%</strong></li>
+            </ul>
+            <div class="quiz-note" style="margin-top:12px;">Target value: <strong>$2,452.63</strong> per share.</div>
+          </div>
+          <div class="quiz-note" style="grid-column:1/-1;">
+            <strong>Why two stages?</strong> The simple constant-growth model assumes one growth rate forever. Real firms grow fast early, then mature. The two-stage model handles this: forecast each early year explicitly, then apply the perpetuity formula once growth stabilizes.
+          </div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 3: TVM FOUNDATION ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">The Bedrock</p>
+            <h2>It All Rests on the Time Value of Money</h2>
+          </div>
+          <div class="slide-no">03</div>
+        </header>
+        <div class="content split-lead">
+          <div class="panel solid accent-teal">
+            <h3>A dollar later is worth less than a dollar now</h3>
+            <p>Every valuation in this project is an application of one idea: future cash is discounted to today using the required return.</p>
+            <div class="formula" style="margin-top:10px;font-size:15px;"><span class="var">PV</span> <span class="op">=</span> CF<sub>t</sub> / (1 <span class="op">+</span> R)<sup>t</sup></div>
+            <p style="margin-top:12px;font-size:14px;">A stock is simply a claim on a stream of future dividends. Value the stream, and you've valued the share.</p>
+          </div>
+          <div class="panel">
+            <h4>Why discount at all?</h4>
+            <ul class="list tight">
+              <li><strong>Opportunity cost</strong> — money today could be invested elsewhere and earn a return.</li>
+              <li><strong>Risk</strong> — a promised future dividend might not arrive; uncertainty demands compensation.</li>
+              <li><strong>Inflation</strong> — a dollar buys less over time.</li>
+            </ul>
+            <p style="margin-top:10px;font-size:14px;">The <strong>cost of equity R</strong> bundles all three into a single rate — the return shareholders require to hold this stock. Here it's given (12% and 13.4%); in practice it comes from CAPM or the dividend growth model.</p>
+            <div class="quiz-note" style="margin-top:12px;">The further out a dividend, the more the (1+R)<sup>t</sup> denominator shrinks it. That's why distant dividends contribute little — and why the terminal value must be discounted carefully.</div>
+          </div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 4: CONSTANT-GROWTH RECAP ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">The Starting Point</p>
+            <h2>Recap: The Constant Growth Model</h2>
+          </div>
+          <div class="slide-no">04</div>
+        </header>
+        <div class="content split-wide">
+          <div class="panel solid accent-navy">
+            <h3>The Gordon Growth Model</h3>
+            <p>From Chapter 7: if a dividend grows at a single constant rate <em>g</em> forever, the stock's value collapses to one elegant formula:</p>
+            <div class="formula" style="margin-top:10px;font-size:16px;"><span class="var">P₀</span> <span class="op">=</span> D₁ / (R <span class="op">−</span> g)</div>
+            <p style="margin-top:12px;font-size:14px;">where D₁ = D₀(1 + g) is next year's dividend. It's the present value of a growing perpetuity.</p>
+          </div>
+          <div class="panel">
+            <h4>Where it works — and where it fails</h4>
+            <div class="concept-card" style="margin-bottom:9px;">
+              <strong>✓ Works for mature firms</strong>
+              <span>Stable, slow-growing companies (utilities, consumer staples) whose dividends rise at a steady, modest rate.</span>
+            </div>
+            <div class="concept-card">
+              <strong>✗ Fails for growth firms</strong>
+              <span>If g &gt; R, the denominator goes negative — a nonsensical price. Young firms growing at 15-21% can't be valued this way directly.</span>
+            </div>
+            <div class="quiz-note" style="margin-top:12px;">The two-stage model is the bridge: use explicit forecasts while growth is high and irregular, then switch to Gordon once it settles to a sustainable rate below R.</div>
+          </div>
+        </div>
+      </section>
+<!-- ===== SLIDE 5: WHY MULTI-STAGE ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">The Idea</p>
+            <h2>From Constant Growth to Two Stages</h2>
+          </div>
+          <div class="slide-no">05</div>
+        </header>
+        <div class="content split-lead">
+          <div class="panel solid accent-teal">
+            <h3>The limit of the simple model</h3>
+            <p>Chapter 7's constant dividend growth model, <strong>P₀ = D₁/(R−g)</strong>, assumes one growth rate forever. But it breaks down when a firm grows faster than its discount rate (g &gt; R gives a negative, meaningless price).</p>
+            <p>Young firms often grow at 15-20% for a few years — far above any reasonable cost of equity. The two-stage model solves this by splitting the future in two.</p>
+          </div>
+          <div class="panel">
+            <h4>The two stages</h4>
+            <div class="stage-row">
+              <div class="stage">
+                <span class="badge">STAGE 1</span>
+                <strong>Finite horizon (years 1-5)</strong>
+                <span>Forecast each year's dividend individually using its own growth rate. Discount each back to today.</span>
+              </div>
+              <div class="stage two">
+                <span class="badge">STAGE 2</span>
+                <strong>Infinite horizon (year 6 →)</strong>
+                <span>Once growth settles to a constant rate, value the rest as a growing perpetuity — the continuation value.</span>
+              </div>
+            </div>
+            <div class="quiz-note" style="margin-top:14px;">The trick: the constant-growth formula still works in stage 2 — we just apply it <em>at year 5</em>, then discount that lump back to today like any other future cash flow.</div>
+          </div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 6: ANATOMY OF DIVIDEND STREAM ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Seeing the Cash Flows</p>
+            <h2>Anatomy of a Two-Stage Dividend Stream</h2>
+          </div>
+          <div class="slide-no">06</div>
+        </header>
+        <div class="content split-lead">
+          <div class="panel solid accent-teal">
+            <h3>One timeline, two regimes</h3>
+            <p>Picture the dividends marching out along a timeline. For the first five years each is forecast individually at its own growth rate. From year 6 on, they grow at one constant rate forever.</p>
+            <ul class="list tight" style="margin-top:10px;">
+              <li><strong>Years 1-5</strong> — the explicit forecast horizon (high, changing growth).</li>
+              <li><strong>Year 5</strong> — the pivot: we stand here to value everything beyond.</li>
+              <li><strong>Years 6-∞</strong> — the perpetuity, collapsed into a single continuation value.</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <h4>Problem 1's dividends marching out</h4>
+            <table class="table">
+              <tr><th class="num">Yr</th><th class="num">Growth</th><th class="num">Dividend</th><th>Regime</th></tr>
+              <tr><td class="num">0</td><td class="num">—</td><td class="num">$6.64</td><td>today</td></tr>
+              <tr><td class="num">1</td><td class="num">12%</td><td class="num">$7.44</td><td>explicit</td></tr>
+              <tr><td class="num">2</td><td class="num">11%</td><td class="num">$8.25</td><td>explicit</td></tr>
+              <tr><td class="num">3</td><td class="num">10%</td><td class="num">$9.08</td><td>explicit</td></tr>
+              <tr><td class="num">4</td><td class="num">9%</td><td class="num">$9.90</td><td>explicit</td></tr>
+              <tr class="hl"><td class="num">5</td><td class="num">8%</td><td class="num">$10.69</td><td>pivot</td></tr>
+              <tr><td class="num">6</td><td class="num">7%</td><td class="num">$11.44</td><td>perpetuity</td></tr>
+            </table>
+            <div class="quiz-note" style="margin-top:10px;">Notice the growth rate steps down each year (12→11→10→9→8→7%) — a firm gradually maturing toward its long-run rate.</div>
+          </div>
+        </div>
+      </section>
+<!-- ===== SLIDE 7: THE SIX STEPS ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">The Method</p>
+            <h2>Six Steps from Dividend to Value</h2>
+          </div>
+          <div class="slide-no">07</div>
+        </header>
+        <div class="content">
+          <div class="pipeline">
+            <div class="step"><span class="n">STEP 1</span><strong>Forecast stage-1 dividends</strong><span>D<sub>t</sub> = D<sub>t−1</sub> × (1 + g<sub>t</sub>) for years 1-5.</span></div>
+            <div class="step"><span class="n">STEP 2</span><strong>Forecast year-6 dividend</strong><span>D₆ = D₅ × (1 + g<sub>∞</sub>), the first perpetuity payment.</span></div>
+            <div class="step"><span class="n">STEP 3</span><strong>Continuation value</strong><span>CV₅ = D₆ / (R − g<sub>∞</sub>), the value at year 5 of all later dividends.</span></div>
+            <div class="step"><span class="n">STEP 4</span><strong>Combine at year 5</strong><span>Add CV₅ to the year-5 dividend; years 1-4 stay as-is.</span></div>
+            <div class="step"><span class="n">STEP 5</span><strong>Discount to today</strong><span>PV<sub>t</sub> = CF<sub>t</sub> / (1 + R)<sup>t</sup> for each year.</span></div>
+            <div class="step"><span class="n">STEP 6</span><strong>Sum = stock value</strong><span>P₀ = Σ of the five present values.</span></div>
+          </div>
+          <div class="two" style="display:grid;gap:14px;">
+            <div class="panel accent-teal">
+              <h4>The three formulas you need</h4>
+              <div class="formula left" style="font-size:12.5px;">D<sub>t</sub> <span class="op">=</span> D<sub>t−1</sub>(1 <span class="op">+</span> g<sub>t</sub>)</div>
+              <div class="formula left" style="font-size:12.5px;margin-top:7px;">CV₅ <span class="op">=</span> D₆ / (R <span class="op">−</span> g<sub>∞</sub>)</div>
+              <div class="formula left" style="font-size:12.5px;margin-top:7px;">P₀ <span class="op">=</span> Σ CF<sub>t</sub> / (1 <span class="op">+</span> R)<sup>t</sup></div>
+            </div>
+            <div class="panel accent-gold">
+              <h4>The one subtlety</h4>
+              <p>The continuation value CV₅ is computed <strong>at the end of year 5</strong>, not today. So it gets discounted back five years — bundled together with the year-5 dividend. That single PV often makes up the bulk of the stock's value.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 8: STEP 1 FORECASTING ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Step 1 in Depth</p>
+            <h2>Forecasting the Stage-1 Dividends</h2>
+          </div>
+          <div class="slide-no">08</div>
+        </header>
+        <div class="content split-wide">
+          <div class="panel accent-teal">
+            <h3>Chain each year off the last</h3>
+            <div class="formula left" style="font-size:14px;"><span class="var">D<sub>t</sub></span> <span class="op">=</span> D<sub>t−1</sub> × (1 <span class="op">+</span> g<sub>t</sub>)</div>
+            <p style="margin-top:10px;font-size:14px;">Start with the dividend just paid, D₀. Apply year 1's growth to get D₁, then year 2's growth to D₁ to get D₂, and so on. Each year compounds on the previous one.</p>
+            <div class="quiz-note" style="margin-top:12px;">Crucial: each year uses its <em>own</em> growth rate. This is the whole reason for an explicit forecast — the rates differ year to year.</div>
+          </div>
+          <div class="panel solid">
+            <h4>Problem 1, step by step</h4>
+            <table class="table">
+              <tr><th>Calculation</th><th class="num">Result</th></tr>
+              <tr><td class="rowlbl">D₁ = 6.64 × 1.12</td><td class="num">$7.44</td></tr>
+              <tr><td class="rowlbl">D₂ = 7.44 × 1.11</td><td class="num">$8.25</td></tr>
+              <tr><td class="rowlbl">D₃ = 8.25 × 1.10</td><td class="num">$9.08</td></tr>
+              <tr><td class="rowlbl">D₄ = 9.08 × 1.09</td><td class="num">$9.90</td></tr>
+              <tr><td class="rowlbl">D₅ = 9.90 × 1.08</td><td class="num">$10.69</td></tr>
+            </table>
+            <p style="margin-top:10px;font-size:13.5px;">These five dividends are the only ones we forecast by hand. Everything from year 6 onward gets folded into a single continuation value next.</p>
+          </div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 9: STEP 2-3 D6 AND CV ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Steps 2 &amp; 3 in Depth</p>
+            <h2>The Year-6 Dividend &amp; Continuation Value</h2>
+          </div>
+          <div class="slide-no">09</div>
+        </header>
+        <div class="content split-wide">
+          <div class="panel accent-navy">
+            <h3>Step 2 — one more dividend</h3>
+            <p>To value the perpetuity we need its <em>first</em> payment, D₆ — the year-6 dividend at the terminal growth rate.</p>
+            <div class="formula left" style="margin-top:8px;font-size:13.5px;"><span class="var">D₆</span> <span class="op">=</span> D₅ × (1 <span class="op">+</span> g<sub>∞</sub>) <span class="op">=</span> 10.69 × 1.07 <span class="op">=</span> 11.44</div>
+            <h3 style="margin-top:14px;">Step 3 — collapse the infinite tail</h3>
+            <p>Apply the Gordon formula <em>at year 5</em> to value all dividends from year 6 to infinity:</p>
+            <div class="formula left" style="margin-top:8px;font-size:13.5px;"><span class="var">CV₅</span> <span class="op">=</span> D₆ / (R <span class="op">−</span> g<sub>∞</sub>) <span class="op">=</span> 11.44 / .05 <span class="op">=</span> 228.75</div>
+          </div>
+          <div class="panel solid">
+            <h4>Why CV sits at year 5, not year 6</h4>
+            <p style="font-size:14px;">The Gordon formula P = D<sub>next</sub>/(R−g) always gives a value <strong>one period before</strong> the first dividend it discounts. Feeding it D₆ therefore returns the value at the end of <strong>year 5</strong>.</p>
+            <p style="margin-top:10px;font-size:14px;">That's exactly where we want it — so we can treat it as a lump sum arriving at year 5 and discount it back alongside the year-5 dividend.</p>
+            <div class="quiz-note" style="margin-top:12px;"><strong>The single most common error</strong> is discounting CV by 6 years instead of 5. Remember: Gordon already "stands" at year 5.</div>
+          </div>
+        </div>
+      </section>
+<!-- ===== SLIDE 10: CONTINUATION VALUE ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">The Keystone</p>
+            <h2>Understanding the Continuation Value</h2>
+          </div>
+          <div class="slide-no">10</div>
+        </header>
+        <div class="content split-wide">
+          <div class="panel solid accent-navy">
+            <h3>A growing perpetuity, valued at year 5</h3>
+            <p>From year 6 onward, dividends grow at a constant rate forever — exactly the situation the Gordon growth model handles:</p>
+            <div class="formula" style="margin-top:10px;font-size:15px;"><span class="var">CV₅</span> <span class="op">=</span> D₆ / (R <span class="op">−</span> g<sub>∞</sub>)</div>
+            <p style="margin-top:12px;font-size:14px;">This gives the value <em>as of year 5</em> of every dividend from year 6 to infinity. It's the "price you could sell the stock for" at the end of the explicit forecast — the terminal value.</p>
+          </div>
+          <div class="panel">
+            <h4>Problem 1's continuation value</h4>
+            <table class="table">
+              <tr><td class="rowlbl">D₅ (year-5 dividend)</td><td class="num">$10.69</td></tr>
+              <tr><td class="rowlbl">× (1 + 7%)</td><td class="num">×1.07</td></tr>
+              <tr><td class="rowlbl">= D₆</td><td class="num">$11.44</td></tr>
+              <tr><td class="rowlbl">÷ (12% − 7%)</td><td class="num">÷0.05</td></tr>
+              <tr class="total"><td class="rowlbl">= Continuation value CV₅</td><td class="num">$228.75</td></tr>
+            </table>
+            <div class="quiz-note" style="margin-top:10px;">That $228.75 sits at year 5. Discounted back to today it becomes ~$129.79 — the lion's share of the $161.84 stock value. <strong>Most of a growth stock's worth lives in its terminal value.</strong></div>
+          </div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 11: STEP 4-5 COMBINE DISCOUNT ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Steps 4 &amp; 5 in Depth</p>
+            <h2>Combine, Then Discount Every Cash Flow</h2>
+          </div>
+          <div class="slide-no">11</div>
+        </header>
+        <div class="content split-wide">
+          <div class="panel accent-teal">
+            <h3>Step 4 — build the cash-flow row</h3>
+            <p>Years 1-4 are just their dividends. Year 5 is special: add the continuation value to the year-5 dividend, since both land at year 5.</p>
+            <div class="formula left" style="margin-top:8px;font-size:12.5px;">CF₅ <span class="op">=</span> D₅ <span class="op">+</span> CV₅ <span class="op">=</span> 10.69 <span class="op">+</span> 228.75 <span class="op">=</span> 239.44</div>
+            <h3 style="margin-top:14px;">Step 5 — discount each to today</h3>
+            <div class="formula left" style="margin-top:8px;font-size:12.5px;"><span class="var">PV<sub>t</sub></span> <span class="op">=</span> CF<sub>t</sub> / (1 <span class="op">+</span> R)<sup>t</sup></div>
+          </div>
+          <div class="panel solid">
+            <h4>Problem 1 — discounting each year at 12%</h4>
+            <table class="table">
+              <tr><th>Year</th><th class="num">Cash flow</th><th class="num">÷ (1.12)^t</th><th class="num">PV</th></tr>
+              <tr><td class="num">1</td><td class="num">7.44</td><td class="num">1.1200</td><td class="num">6.64</td></tr>
+              <tr><td class="num">2</td><td class="num">8.25</td><td class="num">1.2544</td><td class="num">6.58</td></tr>
+              <tr><td class="num">3</td><td class="num">9.08</td><td class="num">1.4049</td><td class="num">6.46</td></tr>
+              <tr><td class="num">4</td><td class="num">9.90</td><td class="num">1.5735</td><td class="num">6.29</td></tr>
+              <tr class="hl"><td class="num">5</td><td class="num">239.44</td><td class="num">1.7623</td><td class="num">135.87</td></tr>
+            </table>
+            <div class="quiz-note" style="margin-top:10px;">Year 5's cash flow is enormous because it carries the terminal value — so even after dividing by 1.76, its PV dwarfs the others.</div>
+          </div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 12: STEP 6 THE SUM ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Step 6 in Depth</p>
+            <h2>Sum the Present Values</h2>
+          </div>
+          <div class="slide-no">12</div>
+        </header>
+        <div class="content split-lead">
+          <div class="panel solid accent-teal">
+            <h3>The final step is just addition</h3>
+            <p>The stock's value today is the sum of the five present values — the worth of every future cash flow, expressed in today's dollars.</p>
+            <div class="formula" style="margin-top:10px;font-size:14px;"><span class="var">P₀</span> <span class="op">=</span> Σ<sub>t=1..5</sub> PV<sub>t</sub></div>
+          </div>
+          <div class="panel">
+            <h4>Problem 1 — adding it up</h4>
+            <table class="table">
+              <tr><td class="rowlbl">PV year 1</td><td class="num">$6.64</td></tr>
+              <tr><td class="rowlbl">PV year 2</td><td class="num">$6.58</td></tr>
+              <tr><td class="rowlbl">PV year 3</td><td class="num">$6.46</td></tr>
+              <tr><td class="rowlbl">PV year 4</td><td class="num">$6.29</td></tr>
+              <tr><td class="rowlbl">PV year 5 (incl. CV)</td><td class="num">$135.87</td></tr>
+              <tr class="total"><td class="rowlbl">Stock value P₀</td><td class="num">$161.84</td></tr>
+            </table>
+            <div class="quiz-note" style="margin-top:10px;">That's the answer: <strong>$161.84</strong> per share. The four explicit dividend years add ~$26; the terminal-laden year 5 supplies the rest.</div>
+          </div>
+        </div>
+      </section>
+<!-- ===== SLIDE 13: DDM ENGINE (CENTERPIECE) ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Live Valuation Engine &middot; The Core Tool</p>
+            <h2>Run the Two-Stage Model</h2>
+          </div>
+          <div class="slide-no">13</div>
+        </header>
+        <div class="content">
+          <div class="lab">
+            <div class="lab-tabs" id="ddmTabs">
+              <button class="lab-btn active" data-prob="p1">Load Problem 1</button>
+              <button class="lab-btn" data-prob="p2">Load Problem 2</button>
+              <button class="lab-btn" data-prob="custom">Enter your own</button>
+            </div>
+            <div class="split-wide" style="display:grid;gap:18px;">
+              <div id="ddmCol">
+                <p style="font-size:12.5px;margin-bottom:8px;" id="ddmNote">Problem 1 is loaded — press <strong>Run valuation</strong>, or switch tabs.</p>
+                <div class="grid" style="grid-template-columns:1fr 1fr;gap:8px 14px;">
+                  <div class="field"><label>Current dividend D₀ ($)</label><input id="d_d0" type="number" step="0.01" value="6.64" /></div>
+                  <div class="field"><label>Cost of equity R (%)</label><input id="d_r" type="number" step="0.1" value="12" /></div>
+                  <div class="field"><label>Year 1 growth (%)</label><input id="d_g1" type="number" step="0.1" value="12" /></div>
+                  <div class="field"><label>Year 2 growth (%)</label><input id="d_g2" type="number" step="0.1" value="11" /></div>
+                  <div class="field"><label>Year 3 growth (%)</label><input id="d_g3" type="number" step="0.1" value="10" /></div>
+                  <div class="field"><label>Year 4 growth (%)</label><input id="d_g4" type="number" step="0.1" value="9" /></div>
+                  <div class="field"><label>Year 5 growth (%)</label><input id="d_g5" type="number" step="0.1" value="8" /></div>
+                  <div class="field"><label>Terminal growth g∞ (%)</label><input id="d_gt" type="number" step="0.1" value="7" /></div>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:10px;">
+                  <button class="run-btn" id="runDDM" style="flex:1;">Run valuation ▸</button>
+                  <button class="run-btn ghost" id="resetDDM">Reset to P1</button>
+                </div>
+              </div>
+              <div class="panel solid" style="overflow:auto;">
+                <h4 id="ddmTitle">Year-by-year valuation</h4>
+                <div id="ddmOut"><p style="color:var(--faint);font-size:14px;">Press <strong>Run valuation</strong> to build the full table and stock value.</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+<!-- ===== SLIDE 14: VALUE DECOMPOSITION CHART ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Live Chart &middot; Where the Value Comes From</p>
+            <h2>The Present Value of Each Year</h2>
+          </div>
+          <div class="slide-no">14</div>
+        </header>
+        <div class="content split-wide">
+          <div class="panel">
+            <h4>Visualize the contribution of each year</h4>
+            <p style="font-size:13px;margin-bottom:10px;">Each bar is the present value contributed by that year's cash flow. Year 5 towers over the rest because it carries the continuation value. Toggle problems and hover any bar.</p>
+            <div class="lab-tabs" id="chartProbTabs">
+              <button class="lab-btn active" data-cp="p1">Problem 1</button>
+              <button class="lab-btn" data-cp="p2">Problem 2</button>
+            </div>
+            <div class="readout" id="chartReadout"></div>
+          </div>
+          <div class="panel solid" style="display:grid;grid-template-rows:auto 1fr;">
+            <h4 id="chartTitle">Present value by year — Problem 1</h4>
+            <svg class="chart" id="pvChart" viewBox="0 0 470 320" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 15: P1 WALKTHROUGH DIVIDENDS ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Problem 1 &middot; Walkthrough 1 of 2</p>
+            <h2>Building Problem 1's Dividend Forecast</h2>
+          </div>
+          <div class="slide-no">15</div>
+        </header>
+        <div class="content split-wide">
+          <div class="panel solid accent-teal">
+            <h3>The inputs</h3>
+            <ul class="list tight">
+              <li>D₀ = <strong>$6.64</strong> (dividend just paid)</li>
+              <li>Growth path: <strong>12, 11, 10, 9, 8%</strong></li>
+              <li>Terminal growth: <strong>7%</strong></li>
+              <li>Cost of equity: <strong>12%</strong></li>
+            </ul>
+            <p style="margin-top:12px;font-size:14px;">A firm whose growth decays smoothly toward a 7% long-run rate, valued at a 12% required return — a 5-point spread that keeps the perpetuity well-behaved.</p>
+          </div>
+          <div class="panel">
+            <h4>Forecasting years 1-5</h4>
+            <table class="table">
+              <tr><th>Year</th><th class="num">Growth</th><th class="num">Formula</th><th class="num">Dividend</th></tr>
+              <tr><td class="num">1</td><td class="num">12%</td><td class="num">6.64×1.12</td><td class="num">7.44</td></tr>
+              <tr><td class="num">2</td><td class="num">11%</td><td class="num">7.44×1.11</td><td class="num">8.25</td></tr>
+              <tr><td class="num">3</td><td class="num">10%</td><td class="num">8.25×1.10</td><td class="num">9.08</td></tr>
+              <tr><td class="num">4</td><td class="num">9%</td><td class="num">9.08×1.09</td><td class="num">9.90</td></tr>
+              <tr><td class="num">5</td><td class="num">8%</td><td class="num">9.90×1.08</td><td class="num">10.69</td></tr>
+              <tr class="hl"><td class="num">6</td><td class="num">7%</td><td class="num">10.69×1.07</td><td class="num">11.44</td></tr>
+            </table>
+            <div class="quiz-note" style="margin-top:10px;">D₆ = $11.44 is the first perpetuity payment — the bridge into stage 2 on the next slide.</div>
+          </div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 16: P1 WALKTHROUGH TERMINAL ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Problem 1 &middot; Walkthrough 2 of 2</p>
+            <h2>Problem 1's Terminal Value &amp; Discounting</h2>
+          </div>
+          <div class="slide-no">16</div>
+        </header>
+        <div class="content split-wide">
+          <div class="panel solid accent-navy">
+            <h3>Stage 2 and the sum</h3>
+            <div class="formula left" style="font-size:12.5px;">CV₅ <span class="op">=</span> 11.44 / (.12 <span class="op">−</span> .07) <span class="op">=</span> <span class="var">228.75</span></div>
+            <div class="formula left" style="margin-top:7px;font-size:12.5px;">CF₅ <span class="op">=</span> 10.69 <span class="op">+</span> 228.75 <span class="op">=</span> 239.44</div>
+            <p style="margin-top:12px;font-size:13.5px;">Then discount every cash flow at 12% and add. The terminal value alone, discounted from year 5, is worth <strong>$129.80</strong> today — about <strong>80%</strong> of the share price.</p>
+          </div>
+          <div class="panel">
+            <h4>From cash flows to $161.84</h4>
+            <table class="table">
+              <tr><th>Year</th><th class="num">Cash flow</th><th class="num">PV @ 12%</th></tr>
+              <tr><td class="num">1</td><td class="num">7.44</td><td class="num">6.64</td></tr>
+              <tr><td class="num">2</td><td class="num">8.25</td><td class="num">6.58</td></tr>
+              <tr><td class="num">3</td><td class="num">9.08</td><td class="num">6.46</td></tr>
+              <tr><td class="num">4</td><td class="num">9.90</td><td class="num">6.29</td></tr>
+              <tr class="hl"><td class="num">5</td><td class="num">239.44</td><td class="num">135.87</td></tr>
+              <tr class="total"><td class="rowlbl" colspan="2">Stock value P₀</td><td class="num">161.84</td></tr>
+            </table>
+          </div>
+        </div>
+      </section>
+<!-- ===== SLIDE 17: PROBLEM 1 FULL TABLE ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Worked Solution</p>
+            <h2>Problem 1, Fully Computed</h2>
+          </div>
+          <div class="slide-no">17</div>
+        </header>
+        <div class="content">
+          <div class="panel solid">
+            <table class="table">
+              <tr><th>Line</th><th class="num">Year 0</th><th class="num">Year 1</th><th class="num">Year 2</th><th class="num">Year 3</th><th class="num">Year 4</th><th class="num">Year 5</th><th class="num">Year 6</th></tr>
+              <tr><td class="rowlbl">Growth rate</td><td class="num">—</td><td class="num">12.0%</td><td class="num">11.0%</td><td class="num">10.0%</td><td class="num">9.0%</td><td class="num">8.0%</td><td class="num">7.0%</td></tr>
+              <tr><td class="rowlbl">Dividend</td><td class="num">6.64</td><td class="num">7.44</td><td class="num">8.25</td><td class="num">9.08</td><td class="num">9.90</td><td class="num">10.69</td><td class="num">11.44</td></tr>
+              <tr><td class="rowlbl">Continuation value</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num">228.75</td><td class="num"></td></tr>
+              <tr><td class="rowlbl">Dividend + CV</td><td class="num"></td><td class="num">7.44</td><td class="num">8.25</td><td class="num">9.08</td><td class="num">9.90</td><td class="num">239.44</td><td class="num"></td></tr>
+              <tr class="hl"><td class="rowlbl">PV of (Div + CV)</td><td class="num"></td><td class="num">6.64</td><td class="num">6.58</td><td class="num">6.46</td><td class="num">6.29</td><td class="num">135.87</td><td class="num"></td></tr>
+              <tr class="total"><td class="rowlbl">Stock value = Σ PV</td><td class="num">161.84</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+            </table>
+          </div>
+          <div class="quiz-note">Notice year 5's PV of <strong>$135.87</strong> dwarfs the others — it bundles the year-5 dividend with the $228.75 continuation value. The four explicit dividend years contribute only ~$26 combined; the terminal value is ~84% of the price.</div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 18: P2 WALKTHROUGH ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Problem 2 &middot; Walkthrough</p>
+            <h2>Working Through the High-Growth Stock</h2>
+          </div>
+          <div class="slide-no">18</div>
+        </header>
+        <div class="content split-wide">
+          <div class="panel solid accent-navy">
+            <h3>The inputs &amp; terminal value</h3>
+            <ul class="list tight navy">
+              <li>D₀ = <strong>$43.37</strong></li>
+              <li>Growth: <strong>21, 18, 15, 13, 11.5%</strong></li>
+              <li>Terminal: <strong>11%</strong>, cost of equity <strong>13.4%</strong></li>
+            </ul>
+            <div class="formula left" style="margin-top:10px;font-size:12px;">D₆ <span class="op">=</span> 89.72 × 1.11 <span class="op">=</span> 99.59</div>
+            <div class="formula left" style="margin-top:6px;font-size:12px;">CV₅ <span class="op">=</span> 99.59 / (.134 <span class="op">−</span> .11) <span class="op">=</span> <span class="var">4149.73</span></div>
+            <div class="quiz-note" style="margin-top:10px;">The spread is only <strong>2.4%</strong> — so the continuation value balloons to $4,149.73, far larger than Problem 1's.</div>
+          </div>
+          <div class="panel">
+            <h4>From cash flows to $2,452.63</h4>
+            <table class="table">
+              <tr><th>Year</th><th class="num">Dividend</th><th class="num">Cash flow</th><th class="num">PV @ 13.4%</th></tr>
+              <tr><td class="num">1</td><td class="num">52.48</td><td class="num">52.48</td><td class="num">46.28</td></tr>
+              <tr><td class="num">2</td><td class="num">61.92</td><td class="num">61.92</td><td class="num">48.15</td></tr>
+              <tr><td class="num">3</td><td class="num">71.21</td><td class="num">71.21</td><td class="num">48.83</td></tr>
+              <tr><td class="num">4</td><td class="num">80.47</td><td class="num">80.47</td><td class="num">48.66</td></tr>
+              <tr class="hl"><td class="num">5</td><td class="num">89.72</td><td class="num">4239.45</td><td class="num">2260.71</td></tr>
+              <tr class="total"><td class="rowlbl" colspan="3">Stock value P₀</td><td class="num">2452.63</td></tr>
+            </table>
+          </div>
+        </div>
+      </section>
+<!-- ===== SLIDE 19: PROBLEM 2 FULL TABLE ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Worked Solution</p>
+            <h2>Problem 2, Fully Computed</h2>
+          </div>
+          <div class="slide-no">19</div>
+        </header>
+        <div class="content">
+          <div class="panel solid">
+            <table class="table">
+              <tr><th>Line</th><th class="num">Year 0</th><th class="num">Year 1</th><th class="num">Year 2</th><th class="num">Year 3</th><th class="num">Year 4</th><th class="num">Year 5</th><th class="num">Year 6</th></tr>
+              <tr><td class="rowlbl">Growth rate</td><td class="num">—</td><td class="num">21.0%</td><td class="num">18.0%</td><td class="num">15.0%</td><td class="num">13.0%</td><td class="num">11.5%</td><td class="num">11.0%</td></tr>
+              <tr><td class="rowlbl">Dividend</td><td class="num">43.37</td><td class="num">52.48</td><td class="num">61.92</td><td class="num">71.21</td><td class="num">80.47</td><td class="num">89.72</td><td class="num">99.59</td></tr>
+              <tr><td class="rowlbl">Continuation value</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num">4149.73</td><td class="num"></td></tr>
+              <tr><td class="rowlbl">Dividend + CV</td><td class="num"></td><td class="num">52.48</td><td class="num">61.92</td><td class="num">71.21</td><td class="num">80.47</td><td class="num">4239.45</td><td class="num"></td></tr>
+              <tr class="hl"><td class="rowlbl">PV of (Div + CV)</td><td class="num"></td><td class="num">46.28</td><td class="num">48.15</td><td class="num">48.83</td><td class="num">48.66</td><td class="num">2260.71</td><td class="num"></td></tr>
+              <tr class="total"><td class="rowlbl">Stock value = Σ PV</td><td class="num">2452.63</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+            </table>
+          </div>
+          <div class="quiz-note">A higher and more persistent growth path (and a terminal rate of 11% against a 13.4% discount rate — only 2.4% apart) produces a very large continuation value of <strong>$4,149.73</strong>, driving the $2,452.63 price. The closer g∞ creeps to R, the more explosive the terminal value becomes.</div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 20: COMPARING THE TWO STOCKS ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Side by Side</p>
+            <h2>Comparing the Two Valuations</h2>
+          </div>
+          <div class="slide-no">20</div>
+        </header>
+        <div class="content">
+          <div class="panel solid">
+            <table class="table">
+              <tr><th>Feature</th><th class="num">Problem 1</th><th class="num">Problem 2</th></tr>
+              <tr><td class="rowlbl">Starting dividend D₀</td><td class="num">$6.64</td><td class="num">$43.37</td></tr>
+              <tr><td class="rowlbl">Year-1 growth</td><td class="num">12%</td><td class="num">21%</td></tr>
+              <tr><td class="rowlbl">Terminal growth g∞</td><td class="num">7%</td><td class="num">11%</td></tr>
+              <tr><td class="rowlbl">Cost of equity R</td><td class="num">12%</td><td class="num">13.4%</td></tr>
+              <tr><td class="rowlbl">Spread (R − g∞)</td><td class="num">5.0%</td><td class="num">2.4%</td></tr>
+              <tr><td class="rowlbl">Continuation value</td><td class="num">$228.75</td><td class="num">$4,149.73</td></tr>
+              <tr class="hl"><td class="rowlbl">Terminal value as % of price</td><td class="num">~80%</td><td class="num">~92%</td></tr>
+              <tr class="total"><td class="rowlbl">Stock value P₀</td><td class="num">$161.84</td><td class="num">$2,452.63</td></tr>
+            </table>
+          </div>
+          <div class="quiz-note">
+            <strong>The lesson in one line:</strong> Problem 2 starts ~6.5× higher (D₀) but ends ~15× higher in value. The amplifier is the tiny 2.4% spread between growth and discount rate — it makes the terminal value explode and dominate the price even more completely than in Problem 1.
+          </div>
+        </div>
+      </section>
+<!-- ===== SLIDE 21: THE SENSITIVITY INSIGHT ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">The Key Insight</p>
+            <h2>Why the Spread (R − g∞) Dominates</h2>
+          </div>
+          <div class="slide-no">21</div>
+        </header>
+        <div class="content split-lead">
+          <div class="panel solid accent-rust">
+            <h3>A small denominator, a huge effect</h3>
+            <p>The continuation value divides by <strong>(R − g∞)</strong>. As the terminal growth approaches the cost of equity, that denominator shrinks toward zero and the value explodes.</p>
+            <ul class="list tight rust" style="margin-top:10px;">
+              <li>Problem 1: 12% − 7% = <strong>5.0%</strong> spread → CV $228.75</li>
+              <li>Problem 2: 13.4% − 11% = <strong>2.4%</strong> spread → CV $4,149.73</li>
+            </ul>
+            <p style="margin-top:10px;font-size:14px;">A narrower spread alone makes the terminal value many times larger.</p>
+          </div>
+          <div class="panel">
+            <h4>Two modeling rules this implies</h4>
+            <div class="concept-card" style="margin-bottom:10px;">
+              <strong>g∞ must be below R</strong>
+              <span>If terminal growth ≥ cost of equity, the formula gives a negative or infinite value — economically impossible. No firm can grow faster than its discount rate forever.</span>
+            </div>
+            <div class="concept-card">
+              <strong>Terminal growth should be modest</strong>
+              <span>A perpetual rate above long-run GDP growth (~2-3% real) implies the firm eventually becomes larger than the economy. Analysts keep g∞ conservative for this reason.</span>
+            </div>
+            <div class="quiz-note" style="margin-top:12px;">The live engine guards against g∞ ≥ R and flags it, so you can see the breakdown for yourself.</div>
+          </div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 22: SENSITIVITY TO G ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Live Chart &middot; Sensitivity</p>
+            <h2>How Value Reacts to Terminal Growth</h2>
+          </div>
+          <div class="slide-no">22</div>
+        </header>
+        <div class="content split-wide">
+          <div class="panel">
+            <h4>Drag the terminal growth rate</h4>
+            <p style="font-size:13px;margin-bottom:10px;">Holding Problem 1's other inputs fixed (D₀ $6.64, R 12%, growth path 12-8%), watch how the share value responds as g∞ changes. The curve steepens sharply as g∞ nears the 12% discount rate.</p>
+            <div class="field"><label>Terminal growth g∞ (%) <span id="sg_v" class="tag">7.0</span></label><input id="sg_slider" type="range" min="0" max="11" value="7" step="0.5" style="width:100%;accent-color:var(--teal);" /></div>
+            <div class="readout" id="sgReadout" style="margin-top:12px;"></div>
+          </div>
+          <div class="panel solid" style="display:grid;grid-template-rows:auto 1fr;">
+            <h4>Stock value vs. terminal growth</h4>
+            <svg class="chart" id="sgChart" viewBox="0 0 470 320" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 23: SENSITIVITY TO R ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Live Chart &middot; Sensitivity</p>
+            <h2>How Value Reacts to the Cost of Equity</h2>
+          </div>
+          <div class="slide-no">23</div>
+        </header>
+        <div class="content split-wide">
+          <div class="panel">
+            <h4>Drag the required return</h4>
+            <p style="font-size:13px;margin-bottom:10px;">Again on Problem 1 (terminal growth fixed at 7%), watch the value fall as investors demand a higher return R. A higher discount rate shrinks every future cash flow — especially the distant terminal value.</p>
+            <div class="field"><label>Cost of equity R (%) <span id="sr_v" class="tag">12.0</span></label><input id="sr_slider" type="range" min="8" max="20" value="12" step="0.5" style="width:100%;accent-color:var(--navy);" /></div>
+            <div class="readout" id="srReadout" style="margin-top:12px;"></div>
+          </div>
+          <div class="panel solid" style="display:grid;grid-template-rows:auto 1fr;">
+            <h4>Stock value vs. cost of equity</h4>
+            <svg class="chart" id="srChart" viewBox="0 0 470 320" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 24: TWO-STAGE VS NAIVE ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Why Bother With Two Stages?</p>
+            <h2>Two-Stage vs. a Naive Single-Stage Guess</h2>
+          </div>
+          <div class="slide-no">24</div>
+        </header>
+        <div class="content split-lead">
+          <div class="panel solid accent-rust">
+            <h3>The shortcut that misleads</h3>
+            <p>Suppose we skipped the explicit forecast and just plugged the 7% terminal rate into the Gordon model from today:</p>
+            <div class="formula left" style="margin-top:8px;font-size:12.5px;">P₀ <span class="op">=</span> 6.64×1.07 / (.12 <span class="op">−</span> .07) <span class="op">=</span> 142.10</div>
+            <p style="margin-top:12px;font-size:14px;">That understates the true value of <strong>$161.84</strong> by ~$20, or 12% — because it ignores the high 8-12% growth of the first five years.</p>
+          </div>
+          <div class="panel">
+            <h4>What each approach captures</h4>
+            <table class="table">
+              <tr><th>Approach</th><th class="num">Value</th><th>Captures early growth?</th></tr>
+              <tr><td class="rowlbl">Naive Gordon (7%)</td><td class="num">$142.10</td><td>No — too low</td></tr>
+              <tr class="hl"><td class="rowlbl">Two-stage model</td><td class="num">$161.84</td><td>Yes — correct</td></tr>
+            </table>
+            <div class="quiz-note" style="margin-top:12px;">The two-stage model exists precisely to capture the value created during the high-growth years that a single constant rate would miss. For Problem 2's much higher early growth, the gap would be even larger.</div>
+          </div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 25: ASSUMPTIONS & LIMITATIONS ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Reading the Fine Print</p>
+            <h2>Assumptions &amp; Limitations</h2>
+          </div>
+          <div class="slide-no">25</div>
+        </header>
+        <div class="content two">
+          <div class="panel accent-navy">
+            <h4>What the model assumes</h4>
+            <ul class="list tight navy">
+              <li><strong>Dividends are forecastable</strong> — the firm pays them and they grow predictably.</li>
+              <li><strong>Growth settles to a constant</strong> after year 5 and stays there forever.</li>
+              <li><strong>g∞ &lt; R</strong> — terminal growth is strictly below the discount rate.</li>
+              <li><strong>A constant discount rate</strong> applies to every year.</li>
+            </ul>
+          </div>
+          <div class="panel accent-rust">
+            <h4>Where it strains</h4>
+            <ul class="list tight rust">
+              <li><strong>Non-dividend stocks</strong> — many firms pay none; the model needs adapting (to free cash flow).</li>
+              <li><strong>Terminal value dominance</strong> — 80-92% of value rests on assumptions about the far future.</li>
+              <li><strong>Growth-rate guesses</strong> — small changes in g∞ swing the answer enormously.</li>
+              <li><strong>Sharp transitions</strong> — real growth tapers gradually, not in a clean year-5 step.</li>
+            </ul>
+          </div>
+          <div class="quiz-note" style="grid-column:1/-1;">
+            <strong>Use with judgment:</strong> the two-stage DDM is a disciplined framework, not a crystal ball. Its output is only as good as the growth and discount-rate inputs — which is exactly why analysts run the sensitivity checks on the previous two slides.
+          </div>
+        </div>
+      </section>
+<!-- ===== SLIDE 26: THE EXCEL BUILD ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Inside the Worksheet</p>
+            <h2>The Excel Formulas Behind the Model</h2>
+          </div>
+          <div class="slide-no">26</div>
+        </header>
+        <div class="content split-wide">
+          <div class="panel accent-teal">
+            <h4>How the deliverable is built</h4>
+            <p>Each row is a step of the method, and each cell is a formula referencing the row above — so changing a growth rate or the discount rate instantly reflows the whole valuation. The live engine mirrors this exact logic in JavaScript.</p>
+            <ul class="list tight" style="margin-top:10px;">
+              <li>Dividend row chains off the prior year × (1 + g).</li>
+              <li>Continuation value is a single cell at year 5.</li>
+              <li>PV row discounts each combined cash flow.</li>
+              <li>Stock value sums the PV row.</li>
+            </ul>
+          </div>
+          <div class="panel solid">
+            <h4>Representative Excel cell formulas</h4>
+            <div class="code"><span class="cm"># inputs: D0 in B6, R in B3, growth in C5:H5</span>
+Dividend  (C6)  =B6*(1+C5)      <span class="cm"># chain across</span>
+Dividend  (D6)  =C6*(1+D5)
+  ...
+Div year6 (H6)  =G6*(1+H5)
+
+ContinVal (G7)  =H6/($B$3-H5)   <span class="cm"># D6/(R-g∞)</span>
+
+Div+CV    (C8)  =C6             <span class="cm"># years 1-4</span>
+Div+CV    (G8)  =G6+G7          <span class="cm"># year 5 adds CV</span>
+
+PV row    (C9)  =C8/(1+$B$3)^C4 <span class="cm"># discount</span>
+  ...
+Stock val (B11) =SUM(C9:G9)     <span class="cm"># = 161.84</span></div>
+          </div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 27: THE CODE BEHIND THE ENGINE ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Under the Hood</p>
+            <h2>The Code That Powers the Live Engine</h2>
+          </div>
+          <div class="slide-no">27</div>
+        </header>
+        <div class="content split-wide">
+          <div class="panel accent-teal">
+            <h4>The whole model in one function</h4>
+            <p>The live engine on slide 13 runs this exact JavaScript — the same logic as the Excel worksheet, expressed in code. It chains the dividends, builds the continuation value, discounts each cash flow, and sums.</p>
+            <ul class="list tight" style="margin-top:10px;">
+              <li>Loop forecasts D₁…D₅.</li>
+              <li>D₆ and CV close out the perpetuity.</li>
+              <li>Year 5 bundles dividend + CV.</li>
+              <li>Each cash flow is discounted and summed.</li>
+            </ul>
+            <div class="quiz-note" style="margin-top:12px;">It also guards <code>r &gt; gt</code> — returning a warning instead of a nonsensical value when terminal growth meets or exceeds the discount rate.</div>
+          </div>
+          <div class="panel solid">
+            <div class="code"><span class="kw">function</span> <span class="fn">valueDDM</span>(D0, gs, gt, r){
+  <span class="kw">let</span> D=[], prev=D0;
+  <span class="cm">// Step 1: forecast years 1-5</span>
+  <span class="kw">for</span>(<span class="kw">let</span> i=0;i&lt;5;i++){
+    prev = prev*(<span class="nm">1</span>+gs[i]); D.push(prev);
+  }
+  <span class="cm">// Steps 2-3: year-6 div &amp; continuation value</span>
+  <span class="kw">const</span> D6 = D[<span class="nm">4</span>]*(<span class="nm">1</span>+gt);
+  <span class="kw">const</span> CV = D6/(r-gt);
+  <span class="cm">// Steps 4-5: combine &amp; discount</span>
+  <span class="kw">let</span> total=<span class="nm">0</span>;
+  <span class="kw">for</span>(<span class="kw">let</span> i=0;i&lt;5;i++){
+    <span class="kw">const</span> cf = (i===<span class="nm">4</span>) ? D[i]+CV : D[i];
+    total += cf/Math.pow(<span class="nm">1</span>+r, i+<span class="nm">1</span>);
+  }
+  <span class="kw">return</span> total; <span class="cm">// Step 6: the sum = P0</span>
+}</div>
+          </div>
+        </div>
+      </section>
+<!-- ===== SLIDE 28: COMMON PITFALLS ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Avoid These</p>
+            <h2>Common Pitfalls</h2>
+          </div>
+          <div class="slide-no">28</div>
+        </header>
+        <div class="content two">
+          <div class="panel accent-rust">
+            <h4>Mechanical mistakes</h4>
+            <ul class="list tight rust">
+              <li><strong>Using D₅ instead of D₆</strong> in the continuation value — the perpetuity starts with the <em>next</em> dividend.</li>
+              <li><strong>Discounting CV by 6 years</strong> — it sits at year 5, so discount it 5 years, bundled with D₅.</li>
+              <li><strong>Double-counting year 5</strong> — combine the year-5 dividend and CV into one cash flow, don't list both.</li>
+              <li><strong>Percent vs. decimal</strong> — keep growth and R consistent (12% = 0.12).</li>
+            </ul>
+          </div>
+          <div class="panel accent-navy">
+            <h4>Conceptual mistakes</h4>
+            <ul class="list tight navy">
+              <li><strong>g∞ ≥ R</strong> — produces a nonsensical value; terminal growth must be below the discount rate.</li>
+              <li><strong>Applying one growth rate</strong> to all five years — the whole point is that each year differs.</li>
+              <li><strong>Forgetting the terminal value</strong> — it's usually the majority of the price; omitting it understates value massively.</li>
+              <li><strong>Mismatching timing</strong> — D₁ is one year away, so its exponent is 1, not 0.</li>
+            </ul>
+          </div>
+          <div class="quiz-note" style="grid-column:1/-1;">
+            <strong>Self-check with the live engine:</strong> enter your numbers on slide 6. If your spreadsheet's stock value matches the engine's, your formulas and timing are correct.
+          </div>
+        </div>
+      </section>
+      <!-- ===== SLIDE 29: KEY TAKEAWAYS ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">The Big Picture</p>
+            <h2>Five Things to Remember</h2>
+          </div>
+          <div class="slide-no">29</div>
+        </header>
+        <div class="content">
+          <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px;">
+            <div class="panel accent-teal"><h4>① Two stages, one timeline</h4><p style="font-size:14px;">Forecast irregular early growth explicitly; collapse the stable tail into a single continuation value.</p></div>
+            <div class="panel accent-navy"><h4>② The continuation value sits at year 5</h4><p style="font-size:14px;">Gordon's formula returns a value one period before its first dividend — so D₆/(R−g∞) lands at year 5, discounted back 5 years.</p></div>
+            <div class="panel accent-gold"><h4>③ The terminal value dominates</h4><p style="font-size:14px;">80-92% of each stock's price came from the perpetuity, not the explicit dividends. Get the terminal assumptions right.</p></div>
+            <div class="panel accent-rust"><h4>④ The spread (R − g∞) is the lever</h4><p style="font-size:14px;">A small denominator makes value explode. Problem 2's 2.4% spread produced an 18× larger continuation value than Problem 1's 5%.</p></div>
+            <div class="panel accent-plum" style="grid-column:1 / -1;"><h4>⑤ g∞ must stay below R</h4><p style="font-size:14px;">No firm grows faster than its discount rate forever. If g∞ ≥ R the model breaks — which is both a math fact and an economic truth.</p></div>
+          </div>
+        </div>
+      </section>
+<!-- ===== SLIDE 30: CHECKLIST ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">Before You Submit</p>
+            <h2>Project 2 Checklist</h2>
+          </div>
+          <div class="slide-no">30</div>
+        </header>
+        <div class="content two">
+          <div class="panel accent-teal">
+            <h4>Stage 1 — finite horizon</h4>
+            <ul class="list check" style="margin-top:8px;">
+              <li>Entered D₀ and all five growth rates</li>
+              <li>Chained each dividend off the prior year</li>
+              <li>Confirmed each year uses its own growth rate</li>
+              <li>Discounted years 1-4 individually</li>
+            </ul>
+          </div>
+          <div class="panel accent-navy">
+            <h4>Stage 2 — terminal value</h4>
+            <ul class="list check" style="margin-top:8px;">
+              <li>Computed D₆ = D₅ × (1 + g∞)</li>
+              <li>Continuation value = D₆ / (R − g∞)</li>
+              <li>Bundled CV with the year-5 dividend</li>
+              <li>Discounted the year-5 bundle by 5 years</li>
+              <li>Summed all PVs for the stock value</li>
+            </ul>
+          </div>
+          <div class="quiz-note" style="grid-column:1/-1;">
+            Problem 1 should give <strong>$161.84</strong> and Problem 2 <strong>$2,452.63</strong>. If your worksheet matches both, the model is built correctly.
+          </div>
+        </div>
+      </section>
+<!-- ===== SLIDE 31: CLOSE ===== -->
+      <section class="slide">
+        <header class="slide-head">
+          <div>
+            <p class="kicker">FIRE 371 - Managerial Finance</p>
+            <h2>Project 2, End to End</h2>
+          </div>
+          <div class="slide-no">31</div>
+        </header>
+        <div class="content split-wide">
+          <div class="panel solid accent-teal">
+            <h3>What this deck gave you</h3>
+            <ul class="list">
+              <li>The full two-stage DDM method — from the dividend forecast to the terminal value to the discounted sum.</li>
+              <li>A live valuation engine that builds the complete table for either problem or your own inputs.</li>
+              <li>An interactive value-decomposition chart and both worked solutions, with verified numbers matching the submitted answers.</li>
+            </ul>
+          </div>
+          <div class="grid">
+            <div class="panel"><span class="big-number teal">$161.84</span><span class="label">Problem 1, reproduced exactly by the engine</span></div>
+            <div class="panel"><span class="big-number navy">$2,452.63</span><span class="label">Problem 2, reproduced exactly by the engine</span></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <nav class="controls" aria-label="Presentation controls">
+      <button class="nav-btn" id="prev" aria-label="Previous slide">&lt;</button>
+      <div>
+        <div class="progress"><span id="progressBar"></span></div>
+        <div class="dots" id="dots"></div>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span class="counter" id="counter">1 / 31</span>
+        <button class="nav-btn" id="next" aria-label="Next slide">&gt;</button>
+      </div>
+    </nav>
+  </div>
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    /* ============ NAVIGATION ============ */
+    const slides = [...document.querySelectorAll(".slide")];
+    const dots = document.getElementById("dots");
+    const progressBar = document.getElementById("progressBar");
+    const counter = document.getElementById("counter");
+    let current = 0;
+
+    slides.forEach((slide, i) => {
+      const no = slide.querySelector(".slide-no");
+      if (no) no.textContent = String(i + 1).padStart(2, "0");
+      const dot = document.createElement("button");
+      dot.className = "dot-nav" + (i === 0 ? " active" : "");
+      dot.setAttribute("aria-label", `Go to slide ${i + 1}`);
+      dot.addEventListener("click", () => go(i));
+      dots.appendChild(dot);
+    });
+
+    function go(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((slide, i) => slide.classList.toggle("active", i === current));
+      [...dots.children].forEach((dot, i) => dot.classList.toggle("active", i === current));
+      progressBar.style.width = `${((current + 1) / slides.length) * 100}%`;
+      counter.textContent = `${current + 1} / ${slides.length}`;
+      drawForSlide();
+    }
+
+    document.getElementById("prev").addEventListener("click", () => go(current - 1));
+    document.getElementById("next").addEventListener("click", () => go(current + 1));
+    document.addEventListener("keydown", (e) => {
+      const tag = (e.target.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "select") return;
+      if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); go(current + 1); }
+      if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); go(current - 1); }
+      if (e.key === "Home") go(0);
+      if (e.key === "End") go(slides.length - 1);
+    });
+
+    /* ============ HELPERS ============ */
+    const $ = id => document.getElementById(id);
+    const num = id => { const el=$(id); return el ? (parseFloat(el.value)||0) : 0; };
+    const money = x => "$" + x.toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+    const tooltip = $("tooltip");
+    function row(label, val, opts={}) {
+      const cls = opts.headline ? "result-line headline" : "result-line";
+      const work = opts.work ? `<div class="work">${opts.work}</div>` : "";
+      return `<div class="${cls}"><div><div class="rl-label">${label}</div>${work}</div><div class="rl-val">${val}</div></div>`;
+    }
+
+    /* ============ TWO-STAGE DDM CORE ============ */
+    // gs: 5 explicit growth decimals; gt: terminal decimal; r: cost of equity decimal
+    function valueDDM(D0, gs, gt, r){
+      const D=[]; let prev=D0;
+      for(let i=0;i<5;i++){ prev = prev*(1+gs[i]); D.push(prev); }
+      const D6 = D[4]*(1+gt);
+      const valid = (r - gt) > 1e-9;
+      const CV = valid ? D6/(r-gt) : NaN;
+      const rows=[]; let total=0;
+      for(let i=0;i<5;i++){
+        const cf = (i===4) ? D[i] + (valid?CV:0) : D[i];
+        const pv = cf/Math.pow(1+r, i+1);
+        if(valid) total += pv;
+        rows.push({yr:i+1, g:gs[i], div:D[i], cf, pv});
+      }
+      return {D, D6, CV, rows, value:total, valid};
+    }
+
+    const PRESETS = {
+      p1: {note:"Problem 1 is loaded — press <strong>Run valuation</strong>, or switch tabs.",
+           d0:6.64, r:12, gs:[12,11,10,9,8], gt:7},
+      p2: {note:"Problem 2 is loaded — press <strong>Run valuation</strong>, or switch tabs.",
+           d0:43.37, r:13.4, gs:[21,18,15,13,11.5], gt:11},
+    };
+    function applyPreset(p){
+      $("d_d0").value=p.d0; $("d_r").value=p.r; $("d_gt").value=p.gt;
+      ["d_g1","d_g2","d_g3","d_g4","d_g5"].forEach((id,i)=>$(id).value=p.gs[i]);
+    }
+
+    function readInputs(){
+      return {
+        D0:num("d_d0"), r:num("d_r")/100, gt:num("d_gt")/100,
+        gs:[num("d_g1"),num("d_g2"),num("d_g3"),num("d_g4"),num("d_g5")].map(x=>x/100)
+      };
+    }
+
+    function runDDM(){
+      const inp = readInputs();
+      const res = valueDDM(inp.D0, inp.gs, inp.gt, inp.r);
+      if(!res.valid){
+        $("ddmOut").innerHTML = `<p style="color:var(--rust);font-size:14px;font-weight:600;">Terminal growth (${(inp.gt*100).toFixed(1)}%) must be below the cost of equity (${(inp.r*100).toFixed(1)}%). Otherwise the continuation value formula D₆/(R−g∞) breaks down — a firm can't grow faster than its discount rate forever.</p>`;
+        return;
+      }
+      const gpc = g => (g*100).toFixed(1)+"%";
+      let html = `<table class="table"><tr><th>Year</th><th class="num">Growth</th><th class="num">Dividend</th><th class="num">+ CV</th><th class="num">PV</th></tr>`;
+      html += `<tr><td class="rowlbl">0</td><td class="num">—</td><td class="num">${money(inp.D0)}</td><td class="num"></td><td class="num"></td></tr>`;
+      res.rows.forEach(rw=>{
+        const cvCell = (rw.yr===5) ? money(rw.cf) : money(rw.cf);
+        html += `<tr${rw.yr===5?' class="hl"':''}><td class="rowlbl">${rw.yr}</td><td class="num">${gpc(rw.g)}</td><td class="num">${money(rw.div)}</td><td class="num">${money(rw.cf)}</td><td class="num">${money(rw.pv)}</td></tr>`;
+      });
+      html += `</table>`;
+      html += row("Year-6 dividend D₆", money(res.D6), {work:`${money(res.rows[4].div)} × (1 + ${gpc(inp.gt)})`});
+      html += row("Continuation value (yr 5)", money(res.CV), {work:`D₆ ÷ (${gpc(inp.r)} − ${gpc(inp.gt)})`});
+      html += row("Stock value P₀", money(res.value), {headline:true, work:"sum of the five present values"});
+      $("ddmOut").innerHTML = html;
+    }
+
+    let ddmMode="p1";
+    document.querySelectorAll("[data-prob]").forEach(b=>b.addEventListener("click",()=>{
+      ddmMode=b.dataset.prob;
+      document.querySelectorAll("[data-prob]").forEach(x=>x.classList.toggle("active",x===b));
+      if(ddmMode==="custom"){
+        $("ddmNote").innerHTML = "Enter your own dividend, growth path, and cost of equity, then press <strong>Run valuation</strong>.";
+        $("ddmOut").innerHTML = `<p style="color:var(--faint);font-size:14px;">Enter values and press <strong>Run valuation</strong>.</p>`;
+      } else {
+        const p=PRESETS[ddmMode]; applyPreset(p);
+        $("ddmNote").innerHTML = p.note;
+        runDDM();
+      }
+    }));
+    $("runDDM").addEventListener("click", runDDM);
+    $("resetDDM").addEventListener("click", ()=>{
+      ddmMode="p1"; document.querySelectorAll("[data-prob]").forEach(x=>x.classList.toggle("active",x.dataset.prob==="p1"));
+      applyPreset(PRESETS.p1); $("ddmNote").innerHTML=PRESETS.p1.note; runDDM();
+    });
+
+    /* ============ PV DECOMPOSITION CHART ============ */
+    let chartProb = "p1";
+    function drawPvChart(){
+      const svg=$("pvChart"); if(!svg) return;
+      const p = PRESETS[chartProb];
+      const res = valueDDM(p.d0, p.gs.map(x=>x/100), p.gt/100, p.r/100);
+      $("chartTitle").textContent = "Present value by year — " + (chartProb==="p1"?"Problem 1":"Problem 2");
+      const pvs = res.rows.map(r=>r.pv);
+      const explicit = pvs.slice(0,4).reduce((a,b)=>a+b,0);
+      $("chartReadout").innerHTML =
+        row("Stock value P₀", money(res.value), {headline:true}) +
+        row("From years 1-4 dividends", money(explicit), {work:`${(explicit/res.value*100).toFixed(1)}% of value`}) +
+        row("From year 5 (incl. terminal)", money(pvs[4]), {work:`${(pvs[4]/res.value*100).toFixed(1)}% of value`});
+      const W=470,H=320,pad={t:24,r:18,b:42,l:62};
+      const plotW=W-pad.l-pad.r, plotH=H-pad.t-pad.b;
+      const maxV=Math.max(...pvs)*1.12;
+      const bw=plotW/5*0.6;
+      const sy=v=>pad.t+plotH-(v/maxV)*plotH;
+      let g="";
+      for(let k=0;k<=4;k++){const v=maxV*k/4,y=sy(v);
+        g+=`<line class="gridline" x1="${pad.l}" y1="${y}" x2="${W-pad.r}" y2="${y}"></line>`;
+        g+=`<text class="axis-label" x="${pad.l-8}" y="${y+4}" text-anchor="end">$${Math.round(v).toLocaleString()}</text>`;
+      }
+      g+=`<line class="axis" x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}"></line>`;
+      g+=`<line class="axis" x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}"></line>`;
+      res.rows.forEach((rw,i)=>{
+        const cx=pad.l+plotW*(i+0.5)/5;
+        const x=cx-bw/2, y=sy(rw.pv), h=(H-pad.b)-y;
+        const color = i===4 ? "var(--navy)" : "var(--teal)";
+        g+=`<rect class="bar" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${color}" data-l="Year ${rw.yr}${i===4?' (incl. terminal value)':''}" data-v="${money(rw.pv)}"></rect>`;
+        g+=`<text x="${cx}" y="${H-pad.b+18}" text-anchor="middle" class="axis-label">Yr ${rw.yr}</text>`;
+        if(i===4) g+=`<text x="${cx}" y="${y-6}" text-anchor="middle" style="fill:var(--navy);font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace;">terminal</text>`;
+      });
+      svg.innerHTML=g;
+      svg.querySelectorAll(".bar").forEach(b=>{
+        b.addEventListener("mousemove",e=>{
+          tooltip.style.display="block";
+          tooltip.style.left=(e.clientX+12)+"px"; tooltip.style.top=(e.clientY+12)+"px";
+          tooltip.innerHTML=`<strong>${b.dataset.l}</strong><br>PV ${b.dataset.v}`;
+        });
+        b.addEventListener("mouseleave",()=>tooltip.style.display="none");
+      });
+    }
+    document.querySelectorAll("[data-cp]").forEach(b=>b.addEventListener("click",()=>{
+      chartProb=b.dataset.cp;
+      document.querySelectorAll("[data-cp]").forEach(x=>x.classList.toggle("active",x===b));
+      drawPvChart();
+    }));
+
+    /* ============ SENSITIVITY CHARTS (Problem 1 base) ============ */
+    const P1 = {d0:6.64, gs:[.12,.11,.10,.09,.08], gt:.07, r:.12};
+    // generic line-chart drawer over a swept variable
+    function drawSensitivity(svgId, xs, valueFn, curVal, accent, xfmt, curX){
+      const svg=$(svgId); if(!svg) return;
+      const ys = xs.map(valueFn);
+      const W=470,H=320,pad={t:24,r:20,b:42,l:66};
+      const plotW=W-pad.l-pad.r, plotH=H-pad.t-pad.b;
+      const xmin=xs[0], xmax=xs[xs.length-1];
+      const ymax=Math.max(...ys)*1.08, ymin=0;
+      const sx=x=>pad.l+((x-xmin)/(xmax-xmin))*plotW;
+      const sy=v=>pad.t+plotH-((v-ymin)/(ymax-ymin))*plotH;
+      let g="";
+      for(let k=0;k<=4;k++){const v=ymax*k/4,y=sy(v);
+        g+=`<line class="gridline" x1="${pad.l}" y1="${y}" x2="${W-pad.r}" y2="${y}"></line>`;
+        g+=`<text class="axis-label" x="${pad.l-8}" y="${y+4}" text-anchor="end">$${Math.round(v).toLocaleString()}</text>`;
+      }
+      g+=`<line class="axis" x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}"></line>`;
+      g+=`<line class="axis" x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}"></line>`;
+      const nticks=6;
+      for(let k=0;k<=nticks;k++){ const x=xmin+(xmax-xmin)*k/nticks;
+        g+=`<text class="axis-label" x="${sx(x)}" y="${H-pad.b+18}" text-anchor="middle">${xfmt(x)}</text>`;
+      }
+      let d=""; xs.forEach((x,i)=>{ d+=(i?"L":"M")+sx(x).toFixed(1)+","+sy(ys[i]).toFixed(1)+" "; });
+      g+=`<path class="curve" d="${d}" stroke="${accent}"></path>`;
+      // current marker
+      g+=`<line x1="${sx(curX)}" y1="${pad.t}" x2="${sx(curX)}" y2="${H-pad.b}" stroke="${accent}" stroke-dasharray="4 4" stroke-width="1" opacity="0.5"></line>`;
+      g+=`<circle class="dot" cx="${sx(curX)}" cy="${sy(curVal)}" r="6" fill="${accent}"></circle>`;
+      svg.innerHTML=g;
+    }
+    function drawSgChart(){
+      const g0=+$("sg_slider").value/100;
+      $("sg_v").textContent=(+$("sg_slider").value).toFixed(1);
+      const f=g=> valueDDM(P1.d0,P1.gs,g,P1.r).valid ? valueDDM(P1.d0,P1.gs,g,P1.r).value : null;
+      const xs=[]; for(let g=0;g<=0.115;g+=0.005) xs.push(+g.toFixed(3));
+      const cur=f(g0);
+      $("sgReadout").innerHTML =
+        row("Terminal growth g∞", (g0*100).toFixed(1)+"%", {}) +
+        row("Resulting stock value", cur!=null?money(cur):"—", {headline:true, work:`spread R − g∞ = ${((P1.r-g0)*100).toFixed(1)}%`});
+      drawSensitivity("sgChart", xs, g=>valueDDM(P1.d0,P1.gs,g,P1.r).value, cur||0, "var(--teal)", x=>(x*100).toFixed(0)+"%", g0);
+    }
+    function drawSrChart(){
+      const r0=+$("sr_slider").value/100;
+      $("sr_v").textContent=(+$("sr_slider").value).toFixed(1);
+      const xs=[]; for(let r=0.08;r<=0.20;r+=0.005) xs.push(+r.toFixed(3));
+      const cur=valueDDM(P1.d0,P1.gs,P1.gt,r0).value;
+      $("srReadout").innerHTML =
+        row("Cost of equity R", (r0*100).toFixed(1)+"%", {}) +
+        row("Resulting stock value", money(cur), {headline:true, work:`spread R − g∞ = ${((r0-P1.gt)*100).toFixed(1)}%`});
+      drawSensitivity("srChart", xs, r=>valueDDM(P1.d0,P1.gs,P1.gt,r).value, cur, "var(--navy)", x=>(x*100).toFixed(0)+"%", r0);
+    }
+    ["sg_slider"].forEach(id=>{ const el=$(id); if(el) el.addEventListener("input", drawSgChart); });
+    ["sr_slider"].forEach(id=>{ const el=$(id); if(el) el.addEventListener("input", drawSrChart); });
+
+    /* ============ DRAW DISPATCHER ============ */
+    function drawForSlide(){
+      if (current === 13) drawPvChart();   // PV decomposition chart
+      if (current === 21) drawSgChart();    // sensitivity to terminal growth
+      if (current === 22) drawSrChart();    // sensitivity to cost of equity
+    }
+    window.addEventListener("resize", drawForSlide);
+
+    // initial population
+    runDDM();
+    go(0);
+  </script>
+</body>
+</html>
